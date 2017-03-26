@@ -24,13 +24,9 @@ catalog entities are things like user, which budget is opened by which user, use
 ## The protocol
 All the back-and-forth between client and server is done through the changed_entities field. 
 Let's say we want to retrieve data from the server for the catalog object.
-The request dictionary is:
+The request dictionary has fields:
 
-    {'opname':opname,
-     'starting_device_knowledge':starting_device_knowledge,
-     'ending_device_knowledge':ending_device_knowledge,
-     'device_knowledge_of_server':device_knowledge_of_server,
-     'changed_entities':changed_entities}
+    opname, starting_device_knowledge, ending_device_knowledge, device_knowledge_of_server, changed_entities
 
 with opname = syncCatalogData, and the other fields depend on client/server knowledge
 
@@ -39,4 +35,30 @@ Knowledge is basically a way for the web app to permit asynchonous modifications
 
 When the catalog or budget objects are not yet synced, just created, the client knowledge is 0. So we send starting_device_knowledge=0, ending_device_knowledge=0, device_knowledge_of_server=0 and changed_entities={}
 
-We then receive back a sync_data dictionary, containing the change in the state of the server.
+### sync
+Once we send the request with the appropriate values, we receive back a sync_data dictionary, containing the change in the state of the server, containing fields
+
+    server_knowledge_of_device, current_server_knowledge, changed_entities
+
+server_knowledge_of_device is the value at which the server already knows about the client. With a freshly created client, with a random device-id, then this value will be 0, but for subsequent requests this value will increase with increasing modifications to the data done by the client and pushed to the server. current_server_knowledge is the value we talked about before, seemingly random. changed_entities is a dictionary containing lists for all the data that the server determined that the client doesn't know about.
+
+### api_dict
+
+What nYnab sends on the wire is not python objects, it's a serialization. Some values are scaled or formatted to be sent, and some conversion is needed to get actual 'business' values. e.g. dates are passed through YYYY-MM-DD strings, amount of currency values are passed as integers (scaled by 100 or 1000 to get the actual decimal money values), etc.
+
+So we have our changed_entities, what do we do with it ?
+It's a dictionary, one entry for each attribute in the budget or catalog object. Example, for catalog objects, fields are 
+
+    ce_user_budgets,ce_user_settings,ce_budget_versions,ce_users,ce_budgets 
+
+see schema/roots.py for the Budget schema
+
+Each value in the dictionary corresponds to a list of entities that need to be merged into the client data. In pynYNAB I went the option to let the object management be done by a sqlalchemy backend, with an in-memory sqlite database, so it's relatively easy to get all the incoming data, add them to the db, and all the relationships is automatic. the special entity attribute is_tombstone signifies a deleted entity.
+
+### pushing modifications
+
+To push new or modified entities, we have to send to the server the same request dictionary, but this time starting_device_knowledge and ending_device_knowledge are not 0 anymore. starting_device_knowledge is the device knowledge before the modifications and ending_device_knowledge is increased. In pynYNAB the value is increased by the total number of modified or create objects, not sure it's how the web app does it, but it apparently works. 
+
+in pynYNAB modification tracking, to know what modifications to send to the server, is done through snapshotting. the clear_changed_entities method takes a snapshot of the state of the client data, then another snapshot is made before pushing, and the difference is computed and sent.
+
+A safeguard was added, when calling client.push a parameter expected_delta is needed, to ensure that we push only what we actually modified. It happened to some people that pynYNAB considered all the transactions data as having been modified (it happened when nYNAB migrated from a *100 to a *1000 scaling for current values), so pushed all their data modified, losing hundreds of transactions. Now, if we add a single entity, we do client.push(1), if we modify 5 entities we do client.push(5).
