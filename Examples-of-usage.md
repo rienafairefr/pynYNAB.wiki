@@ -49,8 +49,8 @@ We can use the sqlalchemy backend in order to get interesting views to the data:
     # same for positive amounts only
     session.query(func.strftime('%Y-%m',Transaction.date),func.sum(Transaction.amount)).filter(Transaction.amount>0).group_by(extract('month',Transaction.date)).all()
 
-   # see the total of the transactions, grouping per-payee
-   session.query(func.sum(Transaction.amount),Transaction.amount).group_by(Transaction.entities_payee).join(Payee).all()
+    # see the total of the transactions, grouping per-payee
+    session.query(func.sum(Transaction.amount),Transaction.amount).group_by(Transaction.entities_payee).join(Payee).all()
 
 Everything is possible, see sqlalchemy docs :-)
 
