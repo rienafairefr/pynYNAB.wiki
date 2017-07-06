@@ -1,6 +1,6 @@
 ## Canonical client creation
 
-The simplest way to create a client and fetch data:
+A way to create a client and fetch data:
 
     from pynYNAB.Client import nYnabClient
     from pynYNAB.connection import nYnabConnection
@@ -9,6 +9,7 @@ The simplest way to create a client and fetch data:
     password = "######"
 
     connection = nYnabConnection(email, password)
+    connection.init_session()
     client = nYnabClient(nynabconnection=connection,budgetname='TestBudget')
     client.sync()
 
