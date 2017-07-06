@@ -3,19 +3,20 @@
 A way to create a client and fetch data:
 
     from pynYNAB.Client import nYnabClient
-    from pynYNAB.connection import nYnabConnection
 
-    email = "############"
-    password = "######"
+    client = nYnabClient(email="############", password="######", budgetname='TestBudget')
+    client.sync()
+
+You can also decouple the connection and session management from the client:
 
     connection = nYnabConnection(email, password)
     connection.init_session()
-    client = nYnabClient(nynabconnection=connection,budgetname='TestBudget')
+    client = nYnabClient(nynabconnection=connection, budgetname='TestBudget')
     client.sync()
 
 ## Client factory 
 
-An easier way to get a client is the from_obj static method, it takes any object with the adequate attributes (budgetname,nynabconnection). I provided command line arguments parser that also looks for environment variables or a config file (in %localappdata%\pynYNAB\pynYNAB on Windows) 
+Another way to get a client is the from_obj static method, it takes any object with the adequate attributes (budgetname,nynabconnection). I provided command line arguments parser that also looks for environment variables or a config file (in %localappdata%\pynYNAB\pynYNAB on Windows) 
 
     from pynYNAB.Client import clientfromargs
     from pynYNAB.__main__ import parser
