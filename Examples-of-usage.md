@@ -18,7 +18,7 @@ You can also decouple the connection and session management from the client:
 
 Another way to get a client is the from_obj static method, it takes any object with the adequate attributes (budgetname,nynabconnection). I provided command line arguments parser that also looks for environment variables or a config file (in %localappdata%\pynYNAB\pynYNAB on Windows) 
 
-    from pynYNAB.Client import clientfromargs
+    from pynYNAB.ClientFactory import clientfromargs
     from pynYNAB.__main__ import parser
     args = parser.parse_known_args()[0]
     client = nYnabClient.from_obj(args)
